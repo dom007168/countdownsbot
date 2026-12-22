@@ -1,0 +1,6 @@
+python-telegram-bot[job-queue]>=21.0
+python-dotenv>=1.0.0
+tzdata>=2024.1
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pytest>=8.0.0

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Countdown Dashboard</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-primary: #070d1a;
+      --bg-secondary: #0d172a;
+      --card-bg: rgba(15, 27, 49, 0.86);
+      --card-border: rgba(56, 189, 248, 0.18);
+      --text-primary: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent-blue: #3b82f6;
+      --accent-cyan: #22d3ee;
+      --status-active: #10b981;
+      --status-soon: #f59e0b;
+      --status-expired: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #0f2547 0%, var(--bg-primary) 55%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 8px 20px rgba(34, 211, 238, 0.25);
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .tz-pill {
+      font-size: 0.8rem;
+      color: var(--accent-cyan);
+      background: rgba(34, 211, 238, 0.1);
+      border: 1px solid rgba(34, 211, 238, 0.25);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.45);
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .event-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .event-id {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-active { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-soon { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-expired { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    .digits {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .digit-box {
+      background: rgba(7, 13, 26, 0.75);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 14px;
+      padding: 12px 6px;
+      text-align: center;
+    }
+
+    .digit-val {
+      font-size: 1.75rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(180deg, #ffffff 20%, var(--accent-cyan) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+      transition: opacity 0.15s ease;
+    }
+
+    .digit-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    .progress-wrap {
+      margin-bottom: 16px;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: rgba(148, 163, 184, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+
+    .meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      padding-top: 12px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 64px 20px;
+      background: var(--card-bg);
+      border: 1px dashed var(--card-border);
+      border-radius: 20px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">⏳</div>
+        <div>
+          <h1>Live Countdown Dashboard</h1>
+          <div style="font-size: 0.8rem; color: var(--text-muted);">Real-time synchronized clock</div>
+        </div>
+      </div>
+      <div class="tz-pill" id="tz-pill">Asia/Phnom_Penh</div>
+    </header>
+
+    <main id="cards" class="grid"></main>
+  </div>
+
+  <script>
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.Telegram.WebApp.ready();
+      window.Telegram.WebApp.expand();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const chatId = params.get("chat_id");
+    let countdowns = [];
+    let serverOffsetMs = 0;
+
+    function pad(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function computeParts(targetMs) {
+      const nowMs = Date.now() + serverOffsetMs;
+      const diffSec = Math.max(0, Math.floor((targetMs - nowMs) / 1000));
+      const days = Math.floor(diffSec / 86400);
+      const hours = Math.floor((diffSec % 86400) / 3600);
+      const minutes = Math.floor((diffSec % 3600) / 60);
+      const seconds = diffSec % 60;
+      return { diffSec, days, hours, minutes, seconds };
+    }
+
+    function renderCards() {
+      const container = document.getElementById("cards");
+      if (!countdowns.length) {
+        container.innerHTML = `
+          <div class="empty" style="grid-column: 1 / -1;">
+            <div style="font-size: 2rem; margin-bottom: 8px;">🗓️</div>
+            <div style="font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">No active countdowns</div>
+            <div>Use <code>/add YYYY-MM-DD HH:MM Title</code> in your Telegram chat to create one.</div>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = countdowns.map(cd => {
+        const p = computeParts(cd.target_ms);
+        const status = p.diffSec === 0 ? "expired" : (p.diffSec <= 3600 ? "soon" : "active");
+        const statusLabel = status === "expired" ? "Started" : (status === "soon" ? "Starting Soon" : "Live");
+        return `
+          <article class="card" data-id="${cd.id}">
+            <div class="card-top">
+              <div>
+                <div class="event-title">${escapeHtml(cd.emoji)} ${escapeHtml(cd.title)}</div>
+                <div class="event-id">ID #${cd.id}</div>
+              </div>
+              <span class="badge badge-${status}" id="badge-${cd.id}">${statusLabel}</span>
+            </div>
+
+            <div class="digits">
+              <div class="digit-box">
+                <div class="digit-val" id="d-${cd.id}">${p.days}</div>
+                <div class="digit-label">Days</div>
+              </div>
+              <div class="digit-box">
+                <div class="digit-val" id="h-${cd.id}">${pad(p.hours)}</div>
+                <div class="digit-label">Hours</div>
+              </div>
+              <div class="digit-box">
+                <div class="digit-val" id="m-${cd.id}">${pad(p.minutes)}</div>
+                <div class="digit-label">Minutes</div>
+              </div>
+              <div class="digit-box">
+                <div class="digit-val" id="s-${cd.id}">${pad(p.seconds)}</div>
+                <div class="digit-label">Seconds</div>
+              </div>
+            </div>
+
+            <div class="progress-wrap">
+              <div class="progress-header">
+                <span>Progress</span>
+                <span>${cd.progress.toFixed(1)}%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width: ${cd.progress}%"></div>
+              </div>
+            </div>
+
+            <div class="meta">
+              <div>📅 Target: ${escapeHtml(cd.target_display)}</div>
+              <div>⏰ Daily reminder: ${escapeHtml(cd.next_reminder)}</div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function tick() {
+      for (const cd of countdowns) {
+        const p = computeParts(cd.target_ms);
+        const dEl = document.getElementById(`d-${cd.id}`);
+        if (!dEl) continue;
+        dEl.textContent = p.days;
+        document.getElementById(`h-${cd.id}`).textContent = pad(p.hours);
+        document.getElementById(`m-${cd.id}`).textContent = pad(p.minutes);
+        document.getElementById(`s-${cd.id}`).textContent = pad(p.seconds);
+
+        const badge = document.getElementById(`badge-${cd.id}`);
+        if (p.diffSec === 0) {
+          badge.className = "badge badge-expired";
+          badge.textContent = "Started";
+        }
+      }
+    }
+
+    async function fetchCountdowns() {
+      const url = chatId ? `/api/countdowns?chat_id=${encodeURIComponent(chatId)}` : "/api/countdowns";
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        serverOffsetMs = data.server_now_ms - Date.now();
+        document.getElementById("tz-pill").textContent = data.timezone;
+        countdowns = data.countdowns || [];
+        renderCards();
+      } catch (err) {
+        console.error("Failed to fetch countdowns:", err);
+      }
+    }
+
+    fetchCountdowns();
+    setInterval(tick, 1000);
+    setInterval(fetchCountdowns, 30000);
+  </script>
+</body>
+</html>
